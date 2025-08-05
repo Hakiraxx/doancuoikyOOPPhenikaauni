@@ -10,18 +10,24 @@ import java.io.IOException;
 import java.io.ObjectInputStream;
 import java.io.ObjectOutputStream;
 import java.time.LocalDate;
+import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
+import java.util.Calendar;
+import java.util.Date;
 import java.util.Scanner;
 import javax.swing.JButton;
+import javax.swing.JComboBox;
 import javax.swing.JFrame;
 import javax.swing.JLabel;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.JPasswordField;
 import javax.swing.JScrollPane;
+import javax.swing.JSpinner;
 import javax.swing.JTextArea;
 import javax.swing.JTextField;
+import javax.swing.SpinnerDateModel;
 
 /*
  * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
@@ -144,53 +150,76 @@ public class Main {
     }
     
     //Them Customer
-    private static void addCustomers(){
-        try{
-            String name = JOptionPane.showInputDialog("Ten Khach Hang: ");
-            String id = JOptionPane.showInputDialog("Nhap so ID: ");
-            String phone = JOptionPane.showInputDialog("Nhap So Dien Thoai: ");
-            DateTimeFormatter formatter = DateTimeFormatter.ofPattern("dd/MM/yyyy");
-            LocalDate in = null;
-            LocalDate out = null;
-            while (true) {
-                try {
-                     String inStr = JOptionPane.showInputDialog("Nhap Ngay Nhan Phong (dd/MM/yyyy): ");
-                     in = LocalDate.parse(inStr, formatter);
-                      if (in.getDayOfMonth() < 1 || in.getDayOfMonth() > 31 || in.getMonthValue() < 1 || in.getMonthValue() > 12) {
-                           throw new Exception("Ngay hoac thang khong hop le!");
-                        }
-                     String outStr = JOptionPane.showInputDialog("Nhap Ngay Tra Phong (dd/MM/yyyy): ");
-                     out = LocalDate.parse(outStr, formatter);
-                     if (out.getDayOfMonth() < 1 || out.getDayOfMonth() > 31 || out.getMonthValue() < 1 || out.getMonthValue() > 12) {
-                     throw new Exception("Ngay hoac thang khong hop le!");
-                }
-        if (out.isBefore(in)) {
-            display("Ngay tra phong phai sau ngay nhan phong!");
-            continue;
+    private static void addCustomers() {
+    JPanel panel = new JPanel(new GridLayout(0, 1, 5, 5));
+    JTextField nameField = new JTextField();
+    JTextField idField = new JTextField();
+    JTextField phoneField = new JTextField();
+    SpinnerDateModel checkInModel = new SpinnerDateModel();
+    JSpinner checkInSpinner = new JSpinner(checkInModel);
+    JSpinner.DateEditor checkInEditor = new JSpinner.DateEditor(checkInSpinner, "dd/MM/yyyy");
+    checkInSpinner.setEditor(checkInEditor);
+    Calendar cal = Calendar.getInstance();
+    cal.add(Calendar.DAY_OF_MONTH, 1);
+    SpinnerDateModel checkOutModel = new SpinnerDateModel(cal.getTime(), null, null, Calendar.DAY_OF_MONTH);
+    JSpinner checkOutSpinner = new JSpinner(checkOutModel);
+    JSpinner.DateEditor checkOutEditor = new JSpinner.DateEditor(checkOutSpinner, "dd/MM/yyyy");
+    checkOutSpinner.setEditor(checkOutEditor);
+    String[] customerTypes = {"CUSTOMER", "DELUX", "DIAMOND", "VIP", "STAFF"};
+    JComboBox<String> customerTypeCombo = new JComboBox<>(customerTypes);
+    JTextField roomNumberField = new JTextField();
+    String[] roomTypes = {"STANDARD", "SUPERIOR", "DELUXE", "SUITE"};
+    JComboBox<String> roomTypeCombo = new JComboBox<>(roomTypes);
+    panel.add(new JLabel("NAME:"));
+    panel.add(nameField);
+    panel.add(new JLabel("ID Number:"));
+    panel.add(idField);
+    panel.add(new JLabel("Phone Number:"));
+    panel.add(phoneField);
+    panel.add(new JLabel("Ngay Nhan Phong (dd/MM/yyyy):"));
+    panel.add(checkInSpinner);
+    panel.add(new JLabel("Ngay Tra Phong (dd/MM/yyyy):"));
+    panel.add(checkOutSpinner);
+    panel.add(new JLabel("Customer Type:"));
+    panel.add(customerTypeCombo);
+    panel.add(new JLabel("Room Number:"));
+    panel.add(roomNumberField);
+    panel.add(new JLabel("Room Type:"));
+    panel.add(roomTypeCombo);
+    int result = JOptionPane.showConfirmDialog(null, panel, "ADDCUSTOMER",
+            JOptionPane.OK_CANCEL_OPTION, JOptionPane.PLAIN_MESSAGE);
+    if (result == JOptionPane.OK_OPTION) {
+        try {
+            String name = nameField.getText().trim();
+            String id = idField.getText().trim();
+            String phone = phoneField.getText().trim();
+            Date checkInDate = (Date) checkInSpinner.getValue();
+            Date checkOutDate = (Date) checkOutSpinner.getValue();
+            LocalDate checkIn = checkInDate.toInstant().atZone(ZoneId.systemDefault()).toLocalDate();
+            LocalDate checkOut = checkOutDate.toInstant().atZone(ZoneId.systemDefault()).toLocalDate();
+            String customerType = (String) customerTypeCombo.getSelectedItem();
+            String roomType = (String) roomTypeCombo.getSelectedItem();
+            String roomNo = roomNumberField.getText().trim();
+            if (name.isEmpty() || id.isEmpty() || phone.isEmpty() || roomNo.isEmpty()) {
+                JOptionPane.showMessageDialog(null, "Vui Long Dien Day Du Thong TIn", "ERROR", JOptionPane.ERROR_MESSAGE);
+                return;
+            }
+            if (checkOut.isBefore(checkIn) || checkOut.isEqual(checkIn)) {
+                JOptionPane.showMessageDialog(null, "Ngay Tra Phong Phai Sau Ngay Nhan Phong", "ERROR", JOptionPane.ERROR_MESSAGE);
+                return;
+            }
+            Room room = new Room(roomNo, roomType, false);
+            rooms.add(room);
+            Customer customer = new Customer(name, id, phone, checkIn, checkOut, customerType, room);
+            customers.add(customer);
+            display("Them Thanh Cong Khach Hang: " + name);
+        } catch (Exception e) {
+            display("Du Lieu Khong Hop Le: " + e.getMessage());
         }
-        break; // exit loop if all are correct : )
-    } catch (Exception e) {
-        display("Ngay hoac dinh dang khong hop le. Vui long nhap lai (dd/MM/yyyy)!");
+    } else {
+        display("Da Huy Them Khach Hang.");
     }
 }
-            String UserType = JOptionPane.showInputDialog("Nhap Loai Khach Hang (DELUX, DIAMOND, VIP, STAFF, CUSTOMER): ").toUpperCase();
-            if (UserType == null || UserType.trim().isEmpty()) {
-            UserType = "CUSTOMER";
-            }
-            String roomNo = JOptionPane.showInputDialog("Nhap So Phong: ");
-            String type = JOptionPane.showInputDialog("Nhap Loai Phong (SUITE, DELUXE, SUPERIOR, STANDARD): ").toUpperCase();
-            if (type == null || type.trim().isEmpty()) {
-            type = "STANDARD";
-            } 
-            Room room = new Room(roomNo, type, false);
-            rooms.add(room);
-            customers.add(new Customer(name, id, phone, in, out, UserType, room));
-            display("Da Them Khach Hang " + name);
-        } catch(Exception e){
-            display("Du Lieu Khong Hop Le");
-        }
-    }
-    
     //hien thi danh sach nguoi o khach san
     private static void displayCustomers(){
         DateTimeFormatter formatter = DateTimeFormatter.ofPattern("dd/MM/yyyy");
@@ -332,27 +361,65 @@ public class Main {
     }
     //Sua Thong Tin Khach Hang Theo ID
     private static void updateCustomerByID() {
-    String id = JOptionPane.showInputDialog("Nhập ID khách hàng cần cập nhật:");
-    boolean found = false;
-
+        if (customers.isEmpty()) {
+        display("Hien Tai Chua Co Khach Hang");
+        return;
+    }
+    String id = JOptionPane.showInputDialog("Nhap ID khach hang can cap nhat:");
+        if (id == null || id.trim().isEmpty()) {
+        display("ID khong hop le");
+        return;
+    }
+    Customer foundCustomer = null;
+    int customerIndex = -1;
     for (int i = 0; i < customers.size(); i++) {
-        Customer c = customers.get(i);
-        if (c.getIDnumber().equals(id)) {
-            String newName = JOptionPane.showInputDialog("Tên mới:", c.getName());
-            String newPhone = JOptionPane.showInputDialog("SĐT mới:", c.getPhone());
-            String type = JOptionPane.showInputDialog("Loại khách hàng mới (DELUX, DIAMOND, VIP, STAFF, CUSTOMER):", c.getType()).toUpperCase();
-            c.setName(newName);
-            c.setPhone(newPhone);
-            c.setType(type);
-
-            display("Đã cập nhật thông tin cho ID: " + id);
-            found = true;
+        if (customers.get(i).getIDnumber().equals(id.trim())) {
+            foundCustomer = customers.get(i);
+            customerIndex = i;
             break;
         }
     }
-
-    if (!found) {
-        display("Không tìm thấy khách hàng có ID: " + id);
+    if (foundCustomer == null) {
+        display("Khong Tim Thay Khach Hang Co ID: " + id);
+        return;
+    }
+    JPanel panel = new JPanel(new GridLayout(0, 1, 5, 5));
+    JTextField nameField = new JTextField(foundCustomer.getName());
+    JTextField idField = new JTextField(foundCustomer.getIDnumber());
+    idField.setEditable(false);
+    JTextField phoneField = new JTextField(foundCustomer.getPhone());
+    String[] customerTypes = {"CUSTOMER", "DELUX", "DIAMOND", "VIP", "STAFF"};
+    JComboBox<String> customerTypeCombo = new JComboBox<>(customerTypes);
+    customerTypeCombo.setSelectedItem(foundCustomer.getType());
+    panel.add(new JLabel("Ten Khach Hang:"));
+    panel.add(nameField);
+    panel.add(new JLabel("ID Number:"));
+    panel.add(idField);
+    panel.add(new JLabel("Phone Number:"));
+    panel.add(phoneField);
+    panel.add(new JLabel("Customer Type:"));
+    panel.add(customerTypeCombo);
+    int result = JOptionPane.showConfirmDialog(null, panel, "Cap Nhat Thong Tin Khach Hang", JOptionPane.OK_CANCEL_OPTION, JOptionPane.PLAIN_MESSAGE);
+    if (result == JOptionPane.OK_OPTION) {
+        try {
+            String newName = nameField.getText().trim();
+            String newPhone = phoneField.getText().trim();
+            String newCustomerType = (String) customerTypeCombo.getSelectedItem();
+             if (newName.isEmpty() || newPhone.isEmpty()) {
+                JOptionPane.showMessageDialog(null, "Vui Long Nhap Lai Thong Tin", "ERROR", JOptionPane.ERROR_MESSAGE);
+                return;
+            }
+            foundCustomer.setName(newName);
+            foundCustomer.setPhone(newPhone);
+            foundCustomer.setType(newCustomerType);
+            display("Da Cap Nhat Khach Hang ID: " + id + "\nTên: " + newName);
+        
+        }
+        catch (Exception e) {
+            display("Loi Khi Cap Nhat: " + e.getMessage());
+        }
+    } else {
+        display("Cap Nhat Da Bi Huy");
     }
 }
     //Thong Ke 
